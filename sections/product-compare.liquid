@@ -76,7 +76,17 @@
   <p data-no-results-two hidden role="status">
     {{ section.settings.no_results | escape }}
   </p>
+  <div class="product-comparison-cards">
+    <article data-product-card-one hidden>
+      <h3 data-product-title></h3>
+      <dl data-product-values></dl>
+    </article>
 
+    <article data-product-card-two hidden>
+      <h3 data-product-title></h3>
+      <dl data-product-values></dl>
+    </article>
+  </div>
   {% render 'product-comparison-data', section: section, collection: collection, criteria: criteria %}
 </product-compare>
 

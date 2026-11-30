@@ -14,8 +14,28 @@ function populateProductSelect(selectElement, products) {
   }
 }
 
+/**
+ * @param {HTMLElement} card
+ * @param {{ title: string } | undefined} product
+ */
+function renderProductCard(card, product) {
+  const title = card.querySelector('[data-product-title]');
+
+  if (!(title instanceof HTMLElement)) return;
+
+  title.textContent = '';
+  card.hidden = true;
+
+  if (!product) return;
+
+  title.textContent = product.title;
+  card.hidden = false;
+}
+
 class ProductComparison extends HTMLElement {
   connectedCallback() {
+    const productOneCard = this.querySelector('[data-product-card-one]');
+    const productTwoCard = this.querySelector('[data-product-card-two]');
     const productOneSelect = this.querySelector('select[data-product-one]');
     const productTwoSelect = this.querySelector('select[data-product-two]');
     const comparisonDataScript = this.querySelector('script[type="application/json"]');
@@ -29,8 +49,13 @@ class ProductComparison extends HTMLElement {
       !(productOneSearchInput instanceof HTMLInputElement) ||
       !(productTwoSearchInput instanceof HTMLInputElement) ||
       !(noResultsMessage instanceof HTMLElement) ||
-      !(productTwoNoResultsMessage instanceof HTMLElement)
+      !(productTwoNoResultsMessage instanceof HTMLElement) ||
+      !(productOneCard instanceof HTMLElement) ||
+      !(productTwoCard instanceof HTMLElement)
     ) return;
+
+    renderProductCard(productOneCard, undefined);
+    renderProductCard(productTwoCard, undefined);
 
     noResultsMessage.hidden = true;
     productOneSelect.replaceChildren();
@@ -41,6 +66,9 @@ class ProductComparison extends HTMLElement {
     productOneSearchInput.oninput = null;
     productTwoSearchInput.disabled = true;
     productTwoSearchInput.oninput = null;
+    productOneSelect.onchange = null;
+    productTwoSelect.onchange = null;
+    productTwoNoResultsMessage.hidden = true;
 
     let comparisonData;
     try {
@@ -49,14 +77,30 @@ class ProductComparison extends HTMLElement {
       return;
     }
 
-    if (!Array.isArray(comparisonData?.products)) {
+    if (
+      !Array.isArray(comparisonData?.products) ||
+      !Array.isArray(comparisonData?.criteria)
+    ) {
       return;
+    }
+
+    for (const criterion of comparisonData.criteria) {
+      if (
+        typeof criterion?.label !== 'string' ||
+        typeof criterion?.key !== 'string' ||
+        (criterion.unit !== null && typeof criterion.unit !== 'string')
+      ) {
+        return;
+      }
     }
 
     for (const product of comparisonData.products) {
       if (!Number.isSafeInteger(product?.id) ||
         typeof product?.title !== 'string' ||
-        typeof product?.type !== 'string'
+        typeof product?.type !== 'string' ||
+        product.values === null ||
+        typeof product.values !== 'object' ||
+        Array.isArray(product.values)
       ) {
         return;
       }
@@ -64,10 +108,25 @@ class ProductComparison extends HTMLElement {
 
     /** @type {Array<{ id: number, title: string, type: string }>} */
     const products = comparisonData.products;
+    /** @type {Array<{label: string, key: string, unit: string | null}>} */
+    const criteria = comparisonData.criteria;
     productOneSearchInput.disabled = false;
     productOneSelect.disabled = products.length === 0;
 
     populateProductSelect(productOneSelect, products);
+
+    const updateProductCards = () => {
+      const productOne = products.find(
+        product => String(product.id) === productOneSelect.value
+      );
+
+      const productTwo = products.find(
+        product => String(product.id) === productTwoSelect.value
+      );
+
+      renderProductCard(productOneCard, productOne);
+      renderProductCard(productTwoCard, productTwo);
+    };
 
     const updateProductTwoOptions = () => {
       const previousProductTwoId = productTwoSelect.value;
@@ -80,7 +139,10 @@ class ProductComparison extends HTMLElement {
       productTwoSearchInput.disabled = true;
       productTwoNoResultsMessage.hidden = true;
 
-      if (!selectedProduct) return;
+      if (!selectedProduct) {
+        updateProductCards();
+        return;
+      }
 
       productTwoSearchInput.disabled = false;
 
@@ -105,10 +167,12 @@ class ProductComparison extends HTMLElement {
 
       productTwoSelect.disabled = matchingProducts.length === 0;
       productTwoNoResultsMessage.hidden =
-              searchQuery === '' || matchingProducts.length > 0;
+        searchQuery === '' || matchingProducts.length > 0;
+      updateProductCards();
     };
     productOneSelect.onchange = updateProductTwoOptions;
     productTwoSearchInput.oninput = updateProductTwoOptions;
+    productTwoSelect.onchange = updateProductCards;
     updateProductTwoOptions();
 
     productOneSearchInput.oninput = () => {
