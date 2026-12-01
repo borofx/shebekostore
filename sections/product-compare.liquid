@@ -44,7 +44,9 @@
   {% endfor %}
 </section>
 
-<product-compare>
+<product-compare
+  data-missing-value="{{ section.settings.missing_value | escape }}"
+>
   <label for="product-search-{{ section.id }}">
     {{ section.settings.search_label | escape }}
   </label>
@@ -76,7 +78,17 @@
   <p data-no-results-two hidden role="status">
     {{ section.settings.no_results | escape }}
   </p>
+  <div class="product-comparison-cards">
+    <article data-product-card-one hidden>
+      <h3 data-product-title></h3>
+      <dl data-product-values></dl>
+    </article>
 
+    <article data-product-card-two hidden>
+      <h3 data-product-title></h3>
+      <dl data-product-values></dl>
+    </article>
+  </div>
   {% render 'product-comparison-data', section: section, collection: collection, criteria: criteria %}
 </product-compare>
 
@@ -84,6 +96,48 @@
   src="{{ 'product-compare.js' | asset_url }}"
   type="module"
 ></script>
+
+{% stylesheet %}
+  product-compare .product-comparison-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-block-start: 1.5rem;
+  }
+
+  product-compare .product-comparison-cards > article {
+    padding: 1rem;
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  product-compare [data-product-title] {
+    margin-block: 0 1rem;
+  }
+
+  product-compare [data-product-values] {
+    margin: 0;
+  }
+
+  product-compare [data-product-values] dt {
+    font-weight: 600;
+  }
+
+  product-compare [data-product-values] dd {
+    margin: 0;
+  }
+
+  product-compare [data-product-values] dd + dt {
+    margin-block-start: 0.75rem;
+  }
+
+  @media screen and (min-width: 750px) {
+    product-compare .product-comparison-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
