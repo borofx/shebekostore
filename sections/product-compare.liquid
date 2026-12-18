@@ -10,41 +10,20 @@
     <p>
       <b>{{ section.settings.error_label | escape }}</b> {{ section.settings.no_criteria | escape }}
     </p>
+  {% elsif collection.products == blank %}
+    <p>{{ section.settings.no_products | escape }}</p>
   {% endif %}
-
-  <h3>{{ section.settings.criteria_heading | escape }}</h3>
-  <ul>
-    {% for c in criteria %}
-      <li>
-        {{ c.label.value | escape }} | {{ c.metafield_key.value | escape }} | {{ c.comparison.value | escape }} |
-        {{ c.unit.value | escape }}
-      </li>
-    {% endfor %}
-  </ul>
-
-  <h3>{{ collection.title | escape }} ({{ collection.products_count }})</h3>
-  {% for product in collection.products %}
-    <p>
-      <b>{{ product.title | escape }}</b> [{{ product.type | escape }}]<br>
-      {% for criterion in criteria %}
-        {% assign metafield_path = criterion.metafield_key.value | split: '.' %}
-        {% assign metafield_namespace = metafield_path[0] %}
-        {% assign metafield_key = metafield_path[1] %}
-        {% assign metafield = product.metafields[metafield_namespace][metafield_key] %}
-        {{ criterion.label.value | escape }}:
-        {% if metafield == blank %}
-          <i>{{ section.settings.missing_value | escape }}</i>
-        {% else %}
-          {{ metafield.value | escape }}
-        {% endif %}
-
-        {% unless forloop.last %} · {% endunless %}
-      {% endfor %}
-    </p>
-  {% endfor %}
 </section>
 
-<product-compare>
+<product-compare
+  {% if criteria == blank or collection.products == blank %}hidden{% endif %}
+  data-missing-value="{{ section.settings.missing_value | escape }}"
+  data-invalid-value="{{ section.settings.invalid_value | escape }}"
+  data-invalid-data="{{ section.settings.error_label | escape }} {{ section.settings.invalid_data | escape }}"
+  data-no-comparison="{{ section.settings.no_comparison | escape }}"
+  data-winner="{{ section.settings.winner | escape }}"
+  data-draw="{{ section.settings.draw | escape }}"
+>
   <label for="product-search-{{ section.id }}">
     {{ section.settings.search_label | escape }}
   </label>
@@ -76,7 +55,18 @@
   <p data-no-results-two hidden role="status">
     {{ section.settings.no_results | escape }}
   </p>
+  <div class="product-comparison-cards">
+    <article data-product-card-one hidden>
+      <h3 data-product-title></h3>
+      <dl data-product-values></dl>
+    </article>
 
+    <article data-product-card-two hidden>
+      <h3 data-product-title></h3>
+      <dl data-product-values></dl>
+    </article>
+  </div>
+  <p data-comparison-result role="status"></p>
   {% render 'product-comparison-data', section: section, collection: collection, criteria: criteria %}
 </product-compare>
 
@@ -85,6 +75,48 @@
   type="module"
 ></script>
 
+{% stylesheet %}
+  product-compare .product-comparison-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-block-start: 1.5rem;
+  }
+
+  product-compare .product-comparison-cards > article {
+    padding: 1rem;
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  product-compare [data-product-title] {
+    margin-block: 0 1rem;
+  }
+
+  product-compare [data-product-values] {
+    margin: 0;
+  }
+
+  product-compare [data-product-values] dt {
+    font-weight: 600;
+  }
+
+  product-compare [data-product-values] dd {
+    margin: 0;
+  }
+
+  product-compare [data-product-values] dd + dt {
+    margin-block-start: 0.75rem;
+  }
+
+  @media screen and (min-width: 750px) {
+    product-compare .product-comparison-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+{% endstylesheet %}
+
 {% schema %}
 {
   "name": "Product compare",
@@ -92,7 +124,6 @@
     { "type": "text", "id": "heading", "label": "Heading", "default": "Сравни" },
     { "type": "text", "id": "product_one", "label": "First product label", "default": "Product 1" },
     { "type": "text", "id": "product_two", "label": "Second product label", "default": "Product 2" },
-    { "type": "text", "id": "criteria_heading", "label": "Criteria heading", "default": "Criteria" },
     { "type": "text", "id": "error_label", "label": "Error prefix", "default": "Error:" },
     {
       "type": "text",
@@ -101,6 +132,12 @@
       "default": "No comparison criteria configured."
     },
     { "type": "text", "id": "missing_value", "label": "Missing value message", "default": "Missing value" },
+    { "type": "text", "id": "invalid_value", "label": "Invalid value message", "default": "Invalid number" },
+    { "type": "text", "id": "invalid_data", "label": "Invalid data message", "default": "Invalid comparison data." },
+    { "type": "text", "id": "no_products", "label": "Empty collection message", "default": "No products to compare." },
+    { "type": "text", "id": "no_comparison", "label": "No comparable values message", "default": "No comparable values." },
+    { "type": "text", "id": "winner", "label": "Winner label", "default": "Winner" },
+    { "type": "text", "id": "draw", "label": "Draw label", "default": "Draw" },
     { "type": "text", "id": "search_label", "label": "Search field label", "default": "Search products by name" },
     {
       "type": "text",
