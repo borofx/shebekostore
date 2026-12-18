@@ -41,12 +41,43 @@ function getNumber(value) {
 }
 
 /**
+ * @param {Product | undefined} productOne
+ * @param {Product | undefined} productTwo
+ * @param {Criterion[]} criteria
+ */
+function compareProducts(productOne, productTwo, criteria) {
+  /** @type {{firstWins: Criterion[], secondWins: Criterion[], areComparable: boolean}} */
+  const comparison = { firstWins: [], secondWins: [], areComparable: false };
+  if (!productOne || !productTwo) return comparison;
+
+  for (const criterion of criteria) {
+    const first = getNumber(productOne.values[criterion.key]);
+    const second = getNumber(productTwo.values[criterion.key]);
+    if (first === null || second === null) continue;
+
+    comparison.areComparable = true;
+    if (first === second) continue;
+
+    const higherIsBetter = criterion.comparison === '>';
+    const firstIsBetter = higherIsBetter ? first > second : first < second;
+    if (firstIsBetter) {
+      comparison.firstWins.push(criterion);
+    } else {
+      comparison.secondWins.push(criterion);
+    }
+  }
+
+  return comparison;
+}
+
+/**
  * @param {HTMLElement} card
  * @param {Product | undefined} product
  * @param {Criterion[]} criteria
  * @param {DOMStringMap} messages
+ * @param {Criterion[]} [wins]
  */
-function renderProductCard(card, product, criteria, messages) {
+function renderProductCard(card, product, criteria, messages, wins = []) {
   const title = card.querySelector('[data-product-title]');
   const valuesList = card.querySelector('[data-product-values]');
 
@@ -82,6 +113,11 @@ function renderProductCard(card, product, criteria, messages) {
       }
 
       valueElement.textContent = displayedValue;
+      if (wins.includes(criterion)) {
+        const winner = document.createElement('strong');
+        winner.textContent = messages.winner ?? '';
+        valueElement.append(' — ', winner);
+      }
     }
 
     valuesList.append(label, valueElement);
@@ -190,8 +226,24 @@ class ProductComparison extends HTMLElement {
         product => String(product.id) === productTwoSelect.value
       );
 
-      renderProductCard(productOneCard, productOne, criteria, messages);
-      renderProductCard(productTwoCard, productTwo, criteria, messages);
+      const comparison = compareProducts(productOne, productTwo, criteria);
+      renderProductCard(productOneCard, productOne, criteria, messages, comparison.firstWins);
+      renderProductCard(productTwoCard, productTwo, criteria, messages, comparison.secondWins);
+
+      result.textContent = '';
+      if (!productOne || !productTwo) return;
+
+      const firstScore = comparison.firstWins.length;
+      const secondScore = comparison.secondWins.length;
+      if (!comparison.areComparable) {
+        result.textContent = messages.noComparison ?? '';
+      } else if (firstScore === secondScore) {
+        result.textContent = `${messages.draw} (${firstScore}-${secondScore})`;
+      } else if (firstScore > secondScore) {
+        result.textContent = `${messages.winner}: ${productOne.title} (${firstScore}-${secondScore})`;
+      } else {
+        result.textContent = `${messages.winner}: ${productTwo.title} (${secondScore}-${firstScore})`;
+      }
     };
 
     const updateProductTwoOptions = () => {

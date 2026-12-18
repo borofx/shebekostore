@@ -20,6 +20,9 @@
   data-missing-value="{{ section.settings.missing_value | escape }}"
   data-invalid-value="{{ section.settings.invalid_value | escape }}"
   data-invalid-data="{{ section.settings.error_label | escape }} {{ section.settings.invalid_data | escape }}"
+  data-no-comparison="{{ section.settings.no_comparison | escape }}"
+  data-winner="{{ section.settings.winner | escape }}"
+  data-draw="{{ section.settings.draw | escape }}"
 >
   <label for="product-search-{{ section.id }}">
     {{ section.settings.search_label | escape }}
@@ -132,6 +135,9 @@
     { "type": "text", "id": "invalid_value", "label": "Invalid value message", "default": "Invalid number" },
     { "type": "text", "id": "invalid_data", "label": "Invalid data message", "default": "Invalid comparison data." },
     { "type": "text", "id": "no_products", "label": "Empty collection message", "default": "No products to compare." },
+    { "type": "text", "id": "no_comparison", "label": "No comparable values message", "default": "No comparable values." },
+    { "type": "text", "id": "winner", "label": "Winner label", "default": "Winner" },
+    { "type": "text", "id": "draw", "label": "Draw label", "default": "Draw" },
     { "type": "text", "id": "search_label", "label": "Search field label", "default": "Search products by name" },
     {
       "type": "text",
