@@ -15,12 +15,38 @@ function populateProductSelect(selectElement, products) {
 }
 
 /**
- * @param {HTMLElement} card
- * @param {{ title: string, values: Record<string, unknown> } | undefined} product
- * @param {Array<{ label: string, key: string, unit: string | null }>} criteria
- * @param {string} missingValueMessage
+ * @typedef {object} Product
+ * @property {number} id
+ * @property {string} title
+ * @property {string} type
+ * @property {Record<string, unknown>} values
  */
-function renderProductCard(card, product, criteria, missingValueMessage) {
+
+/**
+ * @typedef {object} Criterion
+ * @property {string} label
+ * @property {string} key
+ * @property {string | null} unit
+ * @property {'>' | '<'} comparison
+ */
+
+/** @param {unknown} value */
+function getNumber(value) {
+  if (typeof value === 'string' && value.trim() !== '') {
+    value = Number(value);
+  }
+
+  if (typeof value !== 'number') return null;
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * @param {HTMLElement} card
+ * @param {Product | undefined} product
+ * @param {Criterion[]} criteria
+ * @param {DOMStringMap} messages
+ */
+function renderProductCard(card, product, criteria, messages) {
   const title = card.querySelector('[data-product-title]');
   const valuesList = card.querySelector('[data-product-values]');
 
@@ -44,10 +70,11 @@ function renderProductCard(card, product, criteria, missingValueMessage) {
 
     label.textContent = criterion.label;
 
-    const hasNumber = typeof value === 'number' && Number.isFinite(value);
-    const hasText = typeof value === 'string' && value.trim() !== '';
-
-    if (hasNumber || hasText) {
+    if (value == null || (typeof value === 'string' && value.trim() === '')) {
+      valueElement.textContent = messages.missingValue ?? '';
+    } else if (getNumber(value) === null) {
+      valueElement.textContent = messages.invalidValue ?? '';
+    } else {
       let displayedValue = String(value);
 
       if (criterion.unit) {
@@ -55,8 +82,6 @@ function renderProductCard(card, product, criteria, missingValueMessage) {
       }
 
       valueElement.textContent = displayedValue;
-    } else {
-      valueElement.textContent = missingValueMessage;
     }
 
     valuesList.append(label, valueElement);
@@ -67,7 +92,8 @@ function renderProductCard(card, product, criteria, missingValueMessage) {
 
 class ProductComparison extends HTMLElement {
   connectedCallback() {
-    const missingValueMessage = this.dataset.missingValue ?? '';
+    const messages = this.dataset;
+    const result = this.querySelector('[data-comparison-result]');
     const productOneCard = this.querySelector('[data-product-card-one]');
     const productTwoCard = this.querySelector('[data-product-card-two]');
     const productOneSelect = this.querySelector('select[data-product-one]');
@@ -78,6 +104,7 @@ class ProductComparison extends HTMLElement {
     const noResultsMessage = this.querySelector('[data-no-results]');
     const productTwoNoResultsMessage = this.querySelector('[data-no-results-two]');
     if (
+      !(result instanceof HTMLElement) ||
       !(productOneSelect instanceof HTMLSelectElement) ||
       !(productTwoSelect instanceof HTMLSelectElement) ||
       !(productOneSearchInput instanceof HTMLInputElement) ||
@@ -88,8 +115,9 @@ class ProductComparison extends HTMLElement {
       !(productTwoCard instanceof HTMLElement)
     ) return;
 
-    renderProductCard(productOneCard, undefined, [], missingValueMessage);
-    renderProductCard(productTwoCard, undefined, [], missingValueMessage);
+    renderProductCard(productOneCard, undefined, [], messages);
+    renderProductCard(productTwoCard, undefined, [], messages);
+    result.textContent = '';
     noResultsMessage.hidden = true;
     productOneSelect.replaceChildren();
     productOneSelect.disabled = true;
@@ -103,27 +131,33 @@ class ProductComparison extends HTMLElement {
     productTwoSelect.onchange = null;
     productTwoNoResultsMessage.hidden = true;
 
+    const showDataError = () => {
+      result.textContent = messages.invalidData ?? '';
+    };
+
     let comparisonData;
     try {
       comparisonData = JSON.parse(comparisonDataScript?.textContent ?? '');
     } catch {
-      return;
+      return showDataError();
     }
 
     if (
       !Array.isArray(comparisonData?.products) ||
-      !Array.isArray(comparisonData?.criteria)
+      !Array.isArray(comparisonData?.criteria) ||
+      comparisonData.criteria.length === 0
     ) {
-      return;
+      return showDataError();
     }
 
     for (const criterion of comparisonData.criteria) {
       if (
-        typeof criterion?.label !== 'string' ||
-        typeof criterion?.key !== 'string' ||
+        typeof criterion?.label !== 'string' || !criterion.label.trim() ||
+        typeof criterion?.key !== 'string' || !criterion.key.trim() ||
+        (criterion.comparison !== '>' && criterion.comparison !== '<') ||
         (criterion.unit !== null && typeof criterion.unit !== 'string')
       ) {
-        return;
+        return showDataError();
       }
     }
 
@@ -135,13 +169,12 @@ class ProductComparison extends HTMLElement {
         typeof product.values !== 'object' ||
         Array.isArray(product.values)
       ) {
-        return;
+        return showDataError();
       }
     }
 
-    /** @type {Array<{id: number,title: string,type: string, values: Record<string, unknown>}>} */
+    /** @type {Product[]} */
     const products = comparisonData.products;
-    /** @type {Array<{label: string, key: string, unit: string | null}>} */
     const criteria = comparisonData.criteria;
     productOneSearchInput.disabled = false;
     productOneSelect.disabled = products.length === 0;
@@ -157,8 +190,8 @@ class ProductComparison extends HTMLElement {
         product => String(product.id) === productTwoSelect.value
       );
 
-      renderProductCard(productOneCard, productOne, criteria, missingValueMessage);
-      renderProductCard(productTwoCard, productTwo, criteria, missingValueMessage);
+      renderProductCard(productOneCard, productOne, criteria, messages);
+      renderProductCard(productTwoCard, productTwo, criteria, messages);
     };
 
     const updateProductTwoOptions = () => {

@@ -10,11 +10,16 @@
     <p>
       <b>{{ section.settings.error_label | escape }}</b> {{ section.settings.no_criteria | escape }}
     </p>
+  {% elsif collection.products == blank %}
+    <p>{{ section.settings.no_products | escape }}</p>
   {% endif %}
 </section>
 
 <product-compare
+  {% if criteria == blank or collection.products == blank %}hidden{% endif %}
   data-missing-value="{{ section.settings.missing_value | escape }}"
+  data-invalid-value="{{ section.settings.invalid_value | escape }}"
+  data-invalid-data="{{ section.settings.error_label | escape }} {{ section.settings.invalid_data | escape }}"
 >
   <label for="product-search-{{ section.id }}">
     {{ section.settings.search_label | escape }}
@@ -58,6 +63,7 @@
       <dl data-product-values></dl>
     </article>
   </div>
+  <p data-comparison-result role="status"></p>
   {% render 'product-comparison-data', section: section, collection: collection, criteria: criteria %}
 </product-compare>
 
@@ -123,6 +129,9 @@
       "default": "No comparison criteria configured."
     },
     { "type": "text", "id": "missing_value", "label": "Missing value message", "default": "Missing value" },
+    { "type": "text", "id": "invalid_value", "label": "Invalid value message", "default": "Invalid number" },
+    { "type": "text", "id": "invalid_data", "label": "Invalid data message", "default": "Invalid comparison data." },
+    { "type": "text", "id": "no_products", "label": "Empty collection message", "default": "No products to compare." },
     { "type": "text", "id": "search_label", "label": "Search field label", "default": "Search products by name" },
     {
       "type": "text",
