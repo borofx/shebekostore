@@ -11,37 +11,6 @@
       <b>{{ section.settings.error_label | escape }}</b> {{ section.settings.no_criteria | escape }}
     </p>
   {% endif %}
-
-  <h3>{{ section.settings.criteria_heading | escape }}</h3>
-  <ul>
-    {% for c in criteria %}
-      <li>
-        {{ c.label.value | escape }} | {{ c.metafield_key.value | escape }} | {{ c.comparison.value | escape }} |
-        {{ c.unit.value | escape }}
-      </li>
-    {% endfor %}
-  </ul>
-
-  <h3>{{ collection.title | escape }} ({{ collection.products_count }})</h3>
-  {% for product in collection.products %}
-    <p>
-      <b>{{ product.title | escape }}</b> [{{ product.type | escape }}]<br>
-      {% for criterion in criteria %}
-        {% assign metafield_path = criterion.metafield_key.value | split: '.' %}
-        {% assign metafield_namespace = metafield_path[0] %}
-        {% assign metafield_key = metafield_path[1] %}
-        {% assign metafield = product.metafields[metafield_namespace][metafield_key] %}
-        {{ criterion.label.value | escape }}:
-        {% if metafield == blank %}
-          <i>{{ section.settings.missing_value | escape }}</i>
-        {% else %}
-          {{ metafield.value | escape }}
-        {% endif %}
-
-        {% unless forloop.last %} · {% endunless %}
-      {% endfor %}
-    </p>
-  {% endfor %}
 </section>
 
 <product-compare
@@ -146,7 +115,6 @@
     { "type": "text", "id": "heading", "label": "Heading", "default": "Сравни" },
     { "type": "text", "id": "product_one", "label": "First product label", "default": "Product 1" },
     { "type": "text", "id": "product_two", "label": "Second product label", "default": "Product 2" },
-    { "type": "text", "id": "criteria_heading", "label": "Criteria heading", "default": "Criteria" },
     { "type": "text", "id": "error_label", "label": "Error prefix", "default": "Error:" },
     {
       "type": "text",
